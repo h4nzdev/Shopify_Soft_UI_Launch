@@ -1,0 +1,641 @@
+<!doctype html>
+<html
+  {% if request.design_mode %}
+    class="shopify-design-mode"
+  {% endif %}
+  lang="{{ request.locale.iso_code }}"
+>
+  <head>
+	<!-- Added by AVADA SEO Suite -->
+	{% include 'avada-seo' %}
+	<!-- /Added by AVADA SEO Suite -->
+	<!-- Added by APP PLAZA -->
+	{% include 'app-plaza' %}
+	<!-- /Added by APP PLAZA -->
+    <meta name="google-site-verification" content="WT3HeYO15C6kjeHF1tqd_JLnKqqlp3mLNG1yCcMMsio">
+    {%- if settings.favicon != blank -%}
+      <link
+        rel="icon"
+        type="image/png"
+        href="{{ settings.favicon | image_url: width: 32, height: 32 }}"
+      >
+    {%- endif -%}
+
+    {% if settings.transition_to_main_product or settings.page_transition_enabled %}
+      <link
+        rel="expect"
+        href="#MainContent"
+        blocking="render"
+        id="view-transition-render-blocker"
+      >
+    {% endif %}
+
+    {%- render 'meta-tags' -%}
+    {%- render 'stylesheets' -%}
+    {%- render 'fonts' -%}
+    {%- render 'scripts' -%}
+    {%- render 'theme-styles-variables' -%}
+    {%- render 'color-schemes' -%}
+
+    {% if request.design_mode %}
+      {%- render 'theme-editor' -%}
+    {% endif %}
+
+    {{ content_for_header }}
+
+    {% comment %} AOS CSS - Load non-blocking {% endcomment %}
+    <link
+      href="https://unpkg.com/aos@2.3.1/dist/aos.css"
+      rel="stylesheet"
+      media="print"
+      onload="this.media='all'"
+    >
+    <noscript>
+      <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
+    </noscript>
+    <meta name="google-site-verification" content="rETExFOh0gJ7MfxLx7MQQrJ2BKvUGHQx0R7umGDFqbQ">
+  </head>
+
+  <body class="page-width-{{ settings.page_width }} card-hover-effect-{{ settings.card_hover_effect }}">
+    {% render 'skip-to-content-link', href: '#MainContent', text: 'accessibility.skip_to_text' %}
+    <div id="header-group">
+      {% sections 'header-group' %}
+    </div>
+
+    <script>
+      // Inline header height calculation to prevent layout shift
+      // Note: Updates in calculateHeaderGroupHeight() and updateTransparentHeaderOffset()utilities.js should be kept in sync with this function
+      (function setHeaderHeighCustomProperties() {
+        /*
+         * Header calculation functions for maintaining CSS variables
+         * Mimic calculateHeaderGroupHeight() in utilities.js
+         */
+        const header = document.querySelector('header-component');
+        const headerGroup = document.querySelector('#header-group');
+        const hasHeaderSection = headerGroup?.querySelector('.header-section');
+
+        if (!header || !headerGroup) return;
+
+        const headerHeight = header.offsetHeight;
+
+        // Calculate the total height of the header group
+        let headerGroupHeight = 0;
+        const children = headerGroup.children;
+        for (let i = 0; i < children.length; i++) {
+          const element = children[i];
+          if (element === header || !(element instanceof HTMLElement)) continue;
+          headerGroupHeight += element.offsetHeight;
+        }
+
+        // Check for transparent header special case
+        if (header.hasAttribute('transparent') && header.parentElement?.nextElementSibling) {
+          headerGroupHeight += headerHeight;
+        }
+
+        // Set CSS variables
+        document.body.style.setProperty('--header-height', `${headerHeight}px`);
+        document.body.style.setProperty('--header-group-height', `${headerGroupHeight}px`);
+
+        /**
+         * Updates CSS custom properties for transparent header offset calculation
+         * Mimic updateTransparentHeaderOffset() in utilities.js
+         */
+
+        if (!hasHeaderSection || !header?.hasAttribute('transparent')) {
+          document.body.style.setProperty('--transparent-header-offset-boolean', '0');
+          return;
+        }
+
+        const hasImmediateSection = hasHeaderSection.nextElementSibling?.classList.contains('shopify-section');
+
+        const shouldApplyOffset = !hasImmediateSection ? '1' : '0';
+        document.body.style.setProperty('--transparent-header-offset-boolean', shouldApplyOffset);
+      })();
+    </script>
+
+    <main
+      id="MainContent"
+      class="content-for-layout"
+      role="main"
+      data-page-transition-enabled="{{ settings.page_transition_enabled }}"
+      data-product-transition="{{ settings.transition_to_main_product }}"
+      data-template="{{ template }}"
+    >
+      {{ content_for_layout }}
+    </main>
+
+    {% sections 'footer-group' %}
+
+    {% render 'search-modal' %}
+
+    {% if settings.quick_add or settings.mobile_quick_add %}
+      {% render 'quick-add-modal' %}
+    {% endif %}
+
+    {% if template == 'index' %}
+      <style>
+        .shopify-section-group-header-group.announcement-bar-section{
+        height: 5px;
+        }
+        .header-wrapper{
+        position: absolute;
+        width: 100%;
+        background: transparent;
+        }
+        .header-wrapper .header{
+        margin-top: 20px;
+        }
+      </style>
+    {% endif %}
+
+    {% comment %} AOS JS - Load with defer to prevent blocking {% endcomment %}
+    <script src="https://unpkg.com/aos@2.3.1/dist/aos.js" defer></script>
+
+    <script>
+      // Initialize AOS after page loads
+      document.addEventListener('DOMContentLoaded', function () {
+        if (typeof AOS !== 'undefined') {
+          AOS.init({
+            duration: 800, // Animation duration in milliseconds
+            once: true, // Animation happens only once
+            offset: 100, // Offset from trigger point (px)
+            delay: 0, // Delay before animation starts (ms)
+            easing: 'ease-in-out', // Animation easing
+            mirror: false, // Whether to animate elements while scrolling past them
+            anchorPlacement: 'top-bottom', // When element should animate (top, center, bottom)
+          });
+
+          // Refresh AOS when Shopify sections load dynamically
+          if (typeof Shopify !== 'undefined') {
+            document.addEventListener('shopify:section:load', function () {
+              AOS.refresh();
+            });
+          }
+        }
+      });
+    </script>
+    <script>
+      // SIMPLE GIFT SYSTEM WITH MODAL
+      let modalShown = false;
+
+      // Function to check and update gift
+      async function checkAndUpdateGift() {
+        try {
+          const cart = await fetch('/cart.js').then((r) => r.json());
+          const total = cart.total_price / 100;
+
+          // Find gift items
+          const giftItem = cart.items.find((i) => i.product_id == 9372319056093);
+          const hasGift = !!giftItem;
+
+          // Add gift if qualifies and doesn't have one
+          if (total >= 150 && !hasGift) {
+            await fetch('/cart/add.js', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ id: 47496805449949, quantity: 1 }),
+            });
+
+            // Show modal (only once)
+            if (!modalShown) {
+              modalShown = true;
+              showGiftModal();
+            }
+          }
+
+          // Remove gift if below threshold
+          if (total < 150 && hasGift) {
+            await fetch('/cart/change.js', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ id: giftItem.key, quantity: 0 }),
+            });
+            modalShown = false; // Reset so modal can show again
+          }
+        } catch (e) {
+          console.log('Gift check error:', e);
+        }
+      }
+
+      // Check every 2 seconds
+      setInterval(checkAndUpdateGift, 2000);
+
+      // Also check whenever cart drawer is opened/closed
+      document.addEventListener('click', function (e) {
+        // Check if user clicked quantity buttons or remove buttons
+        if (e.target.closest('.quantity__button') || e.target.closest('.cart-remove-button')) {
+          setTimeout(checkAndUpdateGift, 500); // Wait for cart to update
+        }
+      });
+
+      // Check when cart drawer closes
+      const cartDrawer = document.querySelector('cart-drawer-component');
+      if (cartDrawer) {
+        const observer = new MutationObserver(function (mutations) {
+          mutations.forEach(function (mutation) {
+            if (mutation.type === 'attributes' && mutation.attributeName === 'open') {
+              // Cart drawer closed
+              if (!cartDrawer.hasAttribute('open')) {
+                setTimeout(checkAndUpdateGift, 100);
+              }
+            }
+          });
+        });
+        observer.observe(cartDrawer, { attributes: true });
+      }
+
+      function showGiftModal() {
+        // CLOSE CART DRAWER FIRST
+        const cartDrawer = document.querySelector('cart-drawer-component');
+        if (cartDrawer) {
+          const closeBtn = cartDrawer.querySelector(
+            '[on\\:click="cart-drawer-component/close"], .cart-drawer__close-button'
+          );
+          if (closeBtn) closeBtn.click();
+          const dialog = cartDrawer.querySelector('dialog[open]');
+          if (dialog) dialog.close();
+        }
+
+        // Create modal overlay
+        const overlay = document.createElement('div');
+        overlay.id = 'gift-modal-overlay';
+        overlay.style.cssText = `
+        position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+        background: rgba(0,0,0,0.7); z-index: 10000;
+        display: flex; align-items: center; justify-content: center;
+        padding: 20px; box-sizing: border-box;
+      `;
+
+        // Rest of modal code remains the same...
+        const modal = document.createElement('div');
+        modal.style.cssText = `
+        background: white; padding: 30px 25px; border-radius: 20px;
+        max-width: 480px; width: 100%; text-align: center; 
+        box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+        animation: modalSlideIn 0.3s;
+        box-sizing: border-box;
+      `;
+
+        modal.innerHTML = `
+        <div style="font-size: 60px; line-height: 1; margin-bottom: 15px;">🎁</div>
+        <h2 style="margin: 0 0 8px; color: #1E6F5C; font-size: 28px; font-weight: 700;">Congratulations!</h2>
+        <p style="margin: 0 0 15px; color: #4A5568; font-size: 16px; line-height: 1.5;">
+          You've received a <strong style="color: #1E6F5C;">FREE TWS F9-5 Earbuds</strong> with your purchase!
+        </p>
+        <div style="margin-bottom: 25px; font-weight: 600; font-size: 18px; color: #1E6F5C;">
+          Value: CAD $29.99
+        </div>
+        <div style="display: flex; gap: 12px; justify-content: center;">
+          <button id="gift-checkout" style="
+            background: #1E6F5C; color: white; border: none;
+            padding: 14px 24px; border-radius: 50px; font-size: 16px;
+            cursor: pointer; font-weight: 600; flex: 1;
+            transition: transform 0.2s, opacity 0.2s;
+            white-space: nowrap;
+          ">CHECKOUT NOW</button>
+          <button id="gift-continue" style="
+            background: #F1AF1C; color: white; border: none;
+            padding: 14px 24px; border-radius: 50px; font-size: 16px;
+            cursor: pointer; font-weight: 600; flex: 1;
+            transition: transform 0.2s, opacity 0.2s;
+            white-space: nowrap;
+          ">CONTINUE SHOPPING</button>
+        </div>
+      `;
+
+        overlay.appendChild(modal);
+        document.body.appendChild(overlay);
+
+        const style = document.createElement('style');
+        style.textContent = `
+        @keyframes modalSlideIn {
+          from { transform: translateY(-30px); opacity: 0; }
+          to { transform: translateY(0); opacity: 1; }
+        }
+        #gift-checkout:hover, #gift-continue:hover {
+          transform: translateY(-2px);
+          opacity: 0.9;
+        }
+        @media (max-width: 500px) {
+          #gift-modal-overlay div[style*="max-width: 480px"] {
+            padding: 25px 20px;
+          }
+          #gift-modal-overlay div[style*="gap: 12px"] {
+            flex-direction: column;
+            gap: 10px;
+          }
+          #gift-checkout, #gift-continue {
+            width: 100%;
+            padding: 16px 20px;
+            font-size: 16px;
+            white-space: normal;
+          }
+        }
+      `;
+        document.head.appendChild(style);
+
+        document.getElementById('gift-checkout').onclick = () => {
+          window.location.href = '/checkout';
+        };
+
+        document.getElementById('gift-continue').onclick = () => {
+          overlay.remove();
+          location.reload();
+        };
+
+        overlay.onclick = (e) => {
+          if (e.target === overlay) {
+            overlay.remove();
+            location.reload();
+          }
+        };
+      }
+    </script>
+    {% comment %} {{ '//ajax.googleapis.com/ajax/libs/jquery/3.6.0/jquery.min.js' | script_tag }}
+
+    {{ '//ajax.googleapis.com/ajax/libs/jquery/3.6.0/jquery.min.js' | script_tag }}
+
+    <style>
+      #lookPopup {
+        display: none;
+        position: fixed;
+        z-index: 9999;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0,0,0,0.6);
+        animation: fadeIn 0.3s;
+      }
+
+      .popup-content {
+        background-color: white;
+        margin: 10% auto;
+        padding: 30px;
+        border: 1px solid #888;
+        width: 90%;
+        max-width: 450px;
+        border-radius: 15px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        text-align: center;
+        position: relative;
+        animation: slideIn 0.3s;
+      }
+
+      .close-btn {
+        color: #999;
+        position: absolute;
+        top: 15px;
+        right: 20px;
+        font-size: 28px;
+        font-weight: bold;
+        cursor: pointer;
+        z-index: 1;
+      }
+
+      .close-btn:hover {
+        color: black;
+      }
+
+      /* Your custom image styles */
+      .popup-image-img {
+        width: 120px;
+        height: 120px;
+        border-radius: 50%;
+        margin: 0 auto 15px;
+        object-fit: cover;
+        border: 3px solid #f0f0f0;
+        display: block;
+      }
+
+      .popup-content h2 {
+        margin: 15px 0 5px;
+        color: #333;
+        font-size: 24px;
+      }
+
+      .popup-content p {
+        color: #666;
+        margin-bottom: 20px;
+        font-size: 14px;
+      }
+
+      .popup-content input[type=text],
+      .popup-content input[type=email] {
+        width: 100%;
+        padding: 15px;
+        margin: 8px 0;
+        border: 2px solid #e0e0e0;
+        border-radius: 8px;
+        font-size: 16px;
+        transition: 0.3s;
+        box-sizing: border-box;
+      }
+
+      .popup-content input[type=text]:focus,
+      .popup-content input[type=email]:focus {
+        outline: none;
+        border-color: #121212;
+      }
+
+      .popup-content button {
+        background-color: #121212;
+        color: white;
+        padding: 15px 30px;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+        width: 100%;
+        font-size: 16px;
+        font-weight: 600;
+        transition: 0.3s;
+        margin-top: 15px;
+        position: relative;
+      }
+
+      .popup-content button:hover:not(:disabled) {
+        background-color: #404040;
+        transform: translateY(-2px);
+      }
+
+      /* Disabled button style */
+      .popup-content button:disabled {
+        background-color: #999;
+        cursor: not-allowed;
+        transform: none;
+        opacity: 0.7;
+      }
+
+      /* Loading spinner */
+      .button-spinner {
+        display: none;
+        width: 20px;
+        height: 20px;
+        border: 3px solid #ffffff;
+        border-top: 3px solid transparent;
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+      }
+
+      @keyframes spin {
+        0% { transform: translate(-50%, -50%) rotate(0deg); }
+        100% { transform: translate(-50%, -50%) rotate(360deg); }
+      }
+
+      /* Success message style */
+      .success-message {
+        color: #28a745;
+        font-weight: bold;
+        margin-top: 10px;
+        display: none;
+        animation: fadeIn 0.3s;
+      }
+
+      @keyframes fadeIn {
+        from {opacity: 0;}
+        to {opacity: 1;}
+      }
+
+      @keyframes slideIn {
+        from {
+          transform: translateY(-50px);
+          opacity: 0;
+        }
+        to {
+          transform: translateY(0);
+          opacity: 1;
+        }
+      }
+    </style>
+
+    <!-- The Popup HTML -->
+    <div id="lookPopup">
+      <div class="popup-content">
+        <span class="close-btn">&times;</span>
+
+        <!-- YOUR CUSTOM IMAGE -->
+        <img
+          class="popup-image-img"
+          src="https://cdn.shopify.com/s/files/1/0798/3215/4333/files/Gemini_Generated_Image_qdicmwqdicmwqdic-removebg-preview.png?v=1769328711"
+          alt="customer looking for products"
+        >
+
+        <h2>What are you looking for? 👀</h2>
+        <p>Tell us your interest and we'll send personalized items just for you!</p>
+
+        <input type="text" id="userInterest" placeholder="e.g., Running shoes, Anime shirts, Gifts for mom...">
+        <input type="email" id="emailAddress" placeholder="Your email address">
+
+        <button id="submitInterest">
+          <span id="buttonText">Send Me Personalized Items</span>
+          <span class="button-spinner" id="buttonSpinner"></span>
+        </button>
+        <div class="success-message" id="successMessage">
+          Thanks! We'll send personalized recommendations to your email soon! 🎉
+        </div>
+      </div>
+    </div>
+
+    <script>
+      $(document).ready(function () {
+        // Check if popup was already shown in this session
+        if (sessionStorage.getItem('popupShown5min') === 'true') {
+          console.log('Popup already shown this session');
+          return;
+        }
+
+        console.log('Setting 5 second timer for testing...');
+
+        // 5 SECOND TIMER for testing (change to 300000 for 5 minutes)
+        var timer = setTimeout(function () {
+          console.log('5 seconds up! Showing popup...');
+          showPopup();
+          sessionStorage.setItem('popupShown5min', 'true');
+        }, 5000);
+
+        function showPopup() {
+          $('#lookPopup').fadeIn(300);
+        }
+
+        // Close button
+        $('.close-btn').click(function () {
+          $('#lookPopup').fadeOut(300);
+          clearTimeout(timer);
+        });
+
+        // Close when clicking outside
+        $('#lookPopup').click(function (event) {
+          if (event.target == this) {
+            $('#lookPopup').fadeOut(300);
+            clearTimeout(timer);
+          }
+        });
+
+        // Submit button with loading state
+        $('#submitInterest').click(function () {
+          var userInterest = $('#userInterest').val().trim();
+          var userEmail = $('#emailAddress').val().trim();
+          var $button = $(this);
+          var $buttonText = $('#buttonText');
+          var $spinner = $('#buttonSpinner');
+
+          // Validate email (required)
+          if (!userEmail) {
+            alert('Please enter your email address so we can send recommendations!');
+            return;
+          }
+
+          // Simple email validation
+          var emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+          if (!emailPattern.test(userEmail)) {
+            alert('Please enter a valid email address!');
+            return;
+          }
+
+          // DISABLE BUTTON AND SHOW LOADING
+          $button.prop('disabled', true);
+          $buttonText.css('opacity', '0');
+          $spinner.css('display', 'block');
+
+          // Prepare the interest (optional)
+          var interest = userInterest ? userInterest : 'not specified';
+
+          // SAVE TO SHOPIFY CUSTOMER (Optional - if you want to save as customer note)
+          console.log('===== COLLECTED DATA =====');
+          console.log('Email:', userEmail);
+          console.log('Interested in:', interest);
+          console.log('==========================');
+
+          // You can send this to your email marketing platform here
+          // Example: Klaviyo, Mailchimp, Omnisend
+
+          // Simulate API call
+          setTimeout(function () {
+            // Show success message
+            $('#successMessage').fadeIn(300);
+
+            // Hide spinner
+            $spinner.css('display', 'none');
+            $buttonText.css('opacity', '1');
+
+            // Close popup after 3 seconds
+            setTimeout(function () {
+              $('#lookPopup').fadeOut(300);
+            }, 3000);
+          }, 1500);
+        });
+
+        // Enter key
+        $('#userInterest, #emailAddress').keypress(function (e) {
+          if (e.which == 13) {
+            $('#submitInterest').click();
+          }
+        });
+      });
+    </script> {% endcomment %}
+  </body>
+</html>
